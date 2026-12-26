@@ -4,8 +4,10 @@ export const DEFAULT_COUPLE_PROFILE: CoupleProfile = {
   nameA: 'เพชร',
   nameB: 'ฟ้า',
   anniversaryDate: '2026-10-03',
-  galleryTitle: 'Petch & Fah Memory Gallery',
-  subtitle: 'รวมความทรงจำสุดพิเศษของเพชรกับฟ้า ส่งท้ายปีด้วยกันนะ 🩷✨',
+  galleryTitle: 'Pech & Fah Memory Gallery',
+  subtitle: 'รวมความทรงจำของน้องเพชรกับฟ้า ส่งท้ายปีด้วยกันนะ 🩷✨',
+  customAudioUrl: '/audio/bgm.m4a',
+  customAudioName: 'Until I Found You - Stephen Sanchez ft. Em Beihold (Full Cover).m4a',
 };
 
 /**

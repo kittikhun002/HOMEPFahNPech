@@ -68,6 +68,13 @@ export default function App() {
     }, 2600);
   }, []);
 
+  // Preload default custom BGM immediately on mount so clicking Enter plays synchronously on iOS Safari!
+  useEffect(() => {
+    if (DEFAULT_COUPLE_PROFILE.customAudioUrl) {
+      musicBox.setCustomAudio(DEFAULT_COUPLE_PROFILE.customAudioUrl);
+    }
+  }, []);
+
   // Load saved state: prioritize public/gallery-data.json (permanent project file!) when present,
   // falling back to local IndexedDB edits or built-in defaults.
   useEffect(() => {
@@ -241,11 +248,16 @@ export default function App() {
 
   const handleEnterGallery = (withMusic: boolean) => {
     setEntranceStage('entering');
-    musicBox.playCuteChime();
     if (withMusic) {
+      if (profile.customAudioUrl) {
+        musicBox.setCustomAudio(profile.customAudioUrl);
+      }
       musicBox.setVolume(volume);
       musicBox.start();
       setIsMusicPlaying(true);
+    } else {
+      musicBox.stop();
+      setIsMusicPlaying(false);
     }
     // Trigger celebratory 3D heart burst right through the opening doorway!
     window.setTimeout(() => {
@@ -258,11 +270,14 @@ export default function App() {
   }, []);
 
   const handleToggleMusic = useCallback(() => {
+    if (profile.customAudioUrl) {
+      musicBox.setCustomAudio(profile.customAudioUrl);
+    }
     musicBox.setVolume(volume);
     const playing = musicBox.toggle();
     setIsMusicPlaying(playing);
-    showToast(playing ? '🎵 เปิดเพลงกล่องดนตรีแล้ว' : '🔇 ปิดเสียงเพลงแล้ว');
-  }, [volume, showToast]);
+    showToast(playing ? '🎵 เปิดเสียงเพลงแล้ว' : '🔇 ปิดเสียงเพลงแล้ว');
+  }, [profile.customAudioUrl, volume, showToast]);
 
   const handleCycleMood = useCallback(() => {
     setMood((curr) => {

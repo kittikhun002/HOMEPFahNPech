@@ -204,21 +204,29 @@ class CozyMusicBoxPlayer {
   }
 
   public playCuteChime(): void {
+    if (!this.playing) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
     this.playMusicBoxNote('F5', 0.65, 0.14);
     window.setTimeout(() => {
+      if (!this.playing) return;
       this.playMusicBoxNote('A5', 0.85, 0.16);
     }, 95);
   }
 
   public setCustomAudio(url?: string): void {
+    const normalized = url || null;
+    // Skip recreating audio element if URL is unchanged (prevents interrupting playback or re-buffering)
+    if (normalized === this.customAudioUrl && (normalized === null || this.audioEl !== null)) {
+      return;
+    }
+
     const wasPlaying = this.playing;
     if (this.audioEl) {
       this.audioEl.pause();
       this.audioEl = null;
     }
-    this.customAudioUrl = url || null;
+    this.customAudioUrl = normalized;
     if (this.customAudioUrl) {
       this.audioEl = new Audio(this.customAudioUrl);
       this.audioEl.loop = true;
@@ -238,10 +246,15 @@ class CozyMusicBoxPlayer {
 
     if (this.audioEl && this.customAudioUrl) {
       this.audioEl.volume = Math.min(1, this.volume * 1.4);
-      void this.audioEl.play().catch(() => {
-        // Fallback to music box if custom audio fails
-        this.startSynthLoop();
-      });
+      const playPromise = this.audioEl.play();
+      if (playPromise) {
+        void playPromise.catch((err: unknown) => {
+          // Never fall back to synth if user stopped/muted while play() was pending!
+          if (!this.playing) return;
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          this.startSynthLoop();
+        });
+      }
       return;
     }
 
