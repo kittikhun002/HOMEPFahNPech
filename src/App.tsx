@@ -41,6 +41,7 @@ export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   const [entranceStage, setEntranceStage] = useState<EntranceStage>('welcome');
+  const [welcomeSoundEnabled, setWelcomeSoundEnabled] = useState(true);
   const [activeRoomIndex, setActiveRoomIndex] = useState(0);
   const [extraRooms, setExtraRooms] = useState(0);
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
@@ -227,13 +228,17 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [managerOpen, shareOpen, entranceStage, selectedPhoto, selectedIndex, sortedPhotos]);
 
-  // Guided Auto-Tour Mode
+  // Guided Auto-Tour Mode (starts cleanly from the current room's first photo and flows across all rooms)
   useEffect(() => {
     if (!isAutoTour || sortedPhotos.length === 0) return;
 
-    if (!selectedPhotoId) {
-      setSelectedPhotoId(sortedPhotos[0].id);
-    }
+    setSelectedPhotoId((currId) => {
+      if (currId) return currId;
+      const firstInCurrentRoom = sortedPhotos.find(
+        (p) => getRoomIndexFromSlot(p.slotIndex) === activeRoomIndex
+      );
+      return (firstInCurrentRoom ?? sortedPhotos[0]).id;
+    });
 
     const timer = window.setInterval(() => {
       setSelectedPhotoId((currId) => {
@@ -244,11 +249,12 @@ export default function App() {
     }, 6200);
 
     return () => window.clearInterval(timer);
-  }, [isAutoTour, sortedPhotos, selectedPhotoId]);
+  }, [isAutoTour, sortedPhotos, activeRoomIndex]);
 
-  const handleEnterGallery = (withMusic: boolean) => {
+  const handleEnterGallery = useCallback(() => {
+    if (entranceStage !== 'welcome') return;
     setEntranceStage('entering');
-    if (withMusic) {
+    if (welcomeSoundEnabled) {
       if (profile.customAudioUrl) {
         musicBox.setCustomAudio(profile.customAudioUrl);
       }
@@ -263,7 +269,7 @@ export default function App() {
     window.setTimeout(() => {
       triggerHeartBurst([0, 2.0, 3.9]);
     }, 350);
-  };
+  }, [entranceStage, welcomeSoundEnabled, profile.customAudioUrl, volume, triggerHeartBurst]);
 
   const handleEntranceComplete = useCallback(() => {
     setEntranceStage('inside');
@@ -299,10 +305,12 @@ export default function App() {
         prev.map((p) => (p.id === photo.id ? { ...p, hearts: p.hearts + 1 } : p))
       );
       const layout = getSlotLayout(photo.slotIndex);
+      const offsetX = layout.wall === 'left' ? 0.35 : layout.wall === 'right' ? -0.35 : 0;
+      const offsetZ = layout.wall === 'back' ? 0.35 : 0;
       triggerHeartBurst([
-        layout.position[0],
+        layout.position[0] + offsetX,
         layout.position[1],
-        layout.position[2] + (layout.wall === 'back' ? 0.35 : 0),
+        layout.position[2] + offsetZ,
       ]);
     },
     [triggerHeartBurst]
@@ -313,6 +321,15 @@ export default function App() {
       musicBox.playCuteChime();
       triggerHeartBurst(pos);
       showToast('🧸🐰 น้องหมีกับน้องกระต่ายส่งหัวใจให้ทั้งสองคน!');
+    },
+    [triggerHeartBurst, showToast]
+  );
+
+  const handleCatInteract = useCallback(
+    (pos: [number, number, number]) => {
+      musicBox.playCuteChime();
+      triggerHeartBurst(pos);
+      showToast('🐱 น้องแมวส้มตื่นมาอ้อนและส่งหัวใจให้เพชรกับฟ้า!');
     },
     [triggerHeartBurst, showToast]
   );
@@ -343,14 +360,24 @@ export default function App() {
   };
 
   const handleResetDefaults = () => {
-    void clearLocalState();
-    setProfile(DEFAULT_COUPLE_PROFILE);
-    setPhotos(createDefaultSamplePhotos());
-    setMood('morning');
-    setActiveRoomIndex(0);
-    setExtraRooms(0);
-    setSelectedPhotoId(null);
-    musicBox.setCustomAudio(undefined);
+    void (async () => {
+      await clearLocalState();
+      const bundled = await fetchBundledGalleryData();
+      if (bundled) {
+        setProfile(bundled.profile);
+        setPhotos(bundled.photos);
+        setMood(bundled.mood ?? 'sunset');
+        musicBox.setCustomAudio(bundled.profile.customAudioUrl);
+      } else {
+        setProfile(DEFAULT_COUPLE_PROFILE);
+        setPhotos(createDefaultSamplePhotos());
+        setMood('morning');
+        musicBox.setCustomAudio(DEFAULT_COUPLE_PROFILE.customAudioUrl);
+      }
+      setActiveRoomIndex(0);
+      setExtraRooms(0);
+      setSelectedPhotoId(null);
+    })();
   };
 
   const handleImportData = (data: GalleryExportData) => {
@@ -388,6 +415,7 @@ export default function App() {
         isMobile={viewport.isMobile}
         useBottomCard={viewport.useBottomCard}
         entranceStage={entranceStage}
+        onDoorClick={handleEnterGallery}
         onEntranceComplete={handleEntranceComplete}
         onSelectPhoto={(photo) => {
           setIsAutoTour(false);
@@ -398,6 +426,7 @@ export default function App() {
         onCycleMood={handleCycleMood}
         onOpenCoupleSettings={() => openManager('couple')}
         onPlushieInteract={handlePlushieInteract}
+        onCatInteract={handleCatInteract}
       />
 
       {/* Top Glass HUD: Couple Anniversary Counter, Mood Switcher & Music */}
@@ -412,10 +441,16 @@ export default function App() {
         />
       )}
 
-      {/* Cute Floating Toast Notification */}
+      {/* Cute Floating Toast Notification (adapts to Night Mode & iPhone safe-area) */}
       {toastMessage && showInsideUI && (
-        <div className="pointer-events-none fixed top-20 left-1/2 z-30 -translate-x-1/2 sm:top-22">
-          <div className="pastel-glass animate-pop-in rounded-full px-4 py-2 text-xs font-semibold text-[#7a5057] shadow-md">
+        <div className="pointer-events-none fixed top-[calc(max(0.75rem,env(safe-area-inset-top))+3.9rem)] left-1/2 z-30 max-w-[92vw] -translate-x-1/2">
+          <div
+            className={`${
+              mood === 'night'
+                ? 'pastel-glass-night text-[#fff4f6]'
+                : 'pastel-glass text-[#7a5057]'
+            } animate-pop-in truncate rounded-full px-4 py-2 text-xs font-semibold shadow-md`}
+          >
             {toastMessage}
           </div>
         </div>
@@ -525,7 +560,12 @@ export default function App() {
 
       {/* Porch Welcome Overlay (shows while standing outside the pastel cottage door) */}
       {entranceStage === 'welcome' && (
-        <WelcomeOverlay profile={profile} onEnter={handleEnterGallery} />
+        <WelcomeOverlay
+          profile={profile}
+          soundEnabled={welcomeSoundEnabled}
+          onToggleSound={() => setWelcomeSoundEnabled((v) => !v)}
+          onEnter={handleEnterGallery}
+        />
       )}
     </main>
   );

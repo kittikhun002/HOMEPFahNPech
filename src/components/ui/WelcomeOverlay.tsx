@@ -1,15 +1,20 @@
-import { useState } from 'react';
 import { DoorOpen, Heart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { CoupleProfile } from '../../types/gallery';
 import { computeAnniversaryStats } from '../../utils/dateUtils';
 
 interface WelcomeOverlayProps {
   profile: CoupleProfile;
-  onEnter: (withMusic: boolean) => void;
+  soundEnabled: boolean;
+  onToggleSound: () => void;
+  onEnter: () => void;
 }
 
-export function WelcomeOverlay({ profile, onEnter }: WelcomeOverlayProps) {
-  const [soundEnabled, setSoundEnabled] = useState(true);
+export function WelcomeOverlay({
+  profile,
+  soundEnabled,
+  onToggleSound,
+  onEnter,
+}: WelcomeOverlayProps) {
   const stats = computeAnniversaryStats(profile.anniversaryDate);
 
   return (
@@ -41,7 +46,7 @@ export function WelcomeOverlay({ profile, onEnter }: WelcomeOverlayProps) {
           <div className="mt-4 flex items-center justify-center gap-2">
             <button
               type="button"
-              onClick={() => onEnter(soundEnabled)}
+              onClick={onEnter}
               className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff85a3] via-[#f68fa3] to-[#f4a490] px-5 py-3 text-sm font-semibold text-white shadow-md transition-all hover:scale-[1.02] hover:shadow-lg active:scale-[0.97]"
             >
               <DoorOpen className="h-4 w-4" />
@@ -50,7 +55,7 @@ export function WelcomeOverlay({ profile, onEnter }: WelcomeOverlayProps) {
 
             <button
               type="button"
-              onClick={() => setSoundEnabled((prev) => !prev)}
+              onClick={onToggleSound}
               aria-pressed={soundEnabled}
               title={soundEnabled ? 'กำลังเปิดเพลง (กดเพื่อปิดเสียง)' : 'กำลังปิดเสียง (กดเพื่อเปิดเพลง)'}
               className={`flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 py-3 text-xs font-semibold transition-all active:scale-[0.96] ${

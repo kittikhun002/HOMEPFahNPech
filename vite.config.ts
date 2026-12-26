@@ -16,6 +16,11 @@ const GALLERY_DATA_PATH = path.resolve(__dirname, 'public', 'gallery-data.json')
 function permanentGallerySavePlugin(): Plugin {
   return {
     name: 'permanent-gallery-save',
+    handleHotUpdate({ file }) {
+      if (path.resolve(file) === GALLERY_DATA_PATH) {
+        return [];
+      }
+    },
     configureServer(server) {
       server.middlewares.use('/__save-permanent', (req, res, next) => {
         if (req.method !== 'POST') {
@@ -61,4 +66,9 @@ function permanentGallerySavePlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), permanentGallerySavePlugin()],
+  server: {
+    watch: {
+      ignored: ['**/public/gallery-data.json'],
+    },
+  },
 });

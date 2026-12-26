@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CalendarHeart,
   Disc3,
@@ -31,8 +31,28 @@ export function TopBar({
   onOpenCoupleSettings,
 }: TopBarProps) {
   const [showCounterDetail, setShowCounterDetail] = useState(false);
+  const counterWrapRef = useRef<HTMLDivElement>(null);
   const stats = computeAnniversaryStats(profile.anniversaryDate);
   const isNight = mood === 'night';
+
+  // Close anniversary popover when tapping outside or pressing Escape
+  useEffect(() => {
+    if (!showCounterDetail) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (counterWrapRef.current && !counterWrapRef.current.contains(e.target as Node)) {
+        setShowCounterDetail(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowCounterDetail(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showCounterDetail]);
 
   const glassClass = isNight
     ? 'pastel-glass-night text-[#fff4f6]'
@@ -41,7 +61,7 @@ export function TopBar({
   return (
     <header className="safe-top safe-x pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between gap-2 sm:gap-3">
       {/* Left: Couple Badge & Live Anniversary Counter */}
-      <div className="pointer-events-auto relative min-w-0">
+      <div ref={counterWrapRef} className="pointer-events-auto relative min-w-0">
         <button
           type="button"
           onClick={() => setShowCounterDetail((v) => !v)}

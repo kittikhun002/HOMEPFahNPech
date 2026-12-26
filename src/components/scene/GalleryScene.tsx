@@ -31,12 +31,14 @@ interface GallerySceneProps {
   isMobile: boolean;
   useBottomCard: boolean;
   entranceStage: EntranceStage;
+  onDoorClick: () => void;
   onEntranceComplete: () => void;
   onSelectPhoto: (photo: PhotoItem | null) => void;
   onToggleMusic: () => void;
   onCycleMood: () => void;
   onOpenCoupleSettings: () => void;
   onPlushieInteract: (pos: [number, number, number]) => void;
+  onCatInteract: (pos: [number, number, number]) => void;
 }
 
 const MOOD_LIGHTING: Record<
@@ -118,12 +120,14 @@ export function GalleryScene({
   isMobile,
   useBottomCard,
   entranceStage,
+  onDoorClick,
   onEntranceComplete,
   onSelectPhoto,
   onToggleMusic,
   onCycleMood,
   onOpenCoupleSettings,
   onPlushieInteract,
+  onCatInteract,
 }: GallerySceneProps) {
   const lighting = MOOD_LIGHTING[mood];
   const entranceElapsedRef = useRef(0);
@@ -240,7 +244,7 @@ export function GalleryScene({
           />
 
           {/* Rich Cozy Studio Decor: Back Credenza, Candles, Books, Camera, Sleeping Kitty, Pouf & Lantern */}
-          <CozyExtras mood={mood} onCatInteract={onPlushieInteract} />
+          <CozyExtras mood={mood} onCatInteract={onCatInteract} />
 
           {/* Adorable Pastel Cottage Front Facade & Hinged Double Doors for Welcome -> Walk-In Animation! */}
           <CottageEntranceDoor
@@ -248,6 +252,7 @@ export function GalleryScene({
             mood={mood}
             entranceStage={entranceStage}
             entranceElapsedRef={entranceElapsedRef}
+            onDoorClick={onDoorClick}
           />
 
           {/* Mounted 3D Photo Frames for Current Room */}

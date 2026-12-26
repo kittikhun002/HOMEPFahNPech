@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CoupleProfile, LightingMood } from '../../types/gallery';
@@ -10,6 +10,7 @@ interface CottageEntranceDoorProps {
   mood: LightingMood;
   entranceStage: EntranceStage;
   entranceElapsedRef: React.MutableRefObject<number>;
+  onDoorClick: () => void;
 }
 
 function createHouseSignTexture(profile: CoupleProfile, mood: LightingMood): THREE.CanvasTexture {
@@ -82,11 +83,20 @@ export function CottageEntranceDoor({
   mood,
   entranceStage,
   entranceElapsedRef,
+  onDoorClick,
 }: CottageEntranceDoorProps) {
   const rootRef = useRef<THREE.Group>(null);
   const leftDoorPivotRef = useRef<THREE.Group>(null);
   const rightDoorPivotRef = useRef<THREE.Group>(null);
   const baseOpacityMap = useRef<WeakMap<THREE.Material, number>>(new WeakMap());
+  const [doorHovered, setDoorHovered] = useState(false);
+
+  useEffect(() => {
+    document.body.style.cursor = doorHovered && entranceStage === 'welcome' ? 'pointer' : 'auto';
+    return () => {
+      document.body.style.cursor = 'auto';
+    };
+  }, [doorHovered, entranceStage]);
 
   const signTex = useMemo(() => createHouseSignTexture(profile, mood), [profile, mood]);
   const matTex = useMemo(() => createDoormatTexture(), []);
@@ -364,9 +374,23 @@ export function CottageEntranceDoor({
         </group>
       ))}
 
-      {/* ================= HINGED DOUBLE PASTEL COTTAGE DOORS ================= */}
+      {/* ================= HINGED DOUBLE PASTEL COTTAGE DOORS (Clickable to enter!) ================= */}
       {/* LEFT DOOR (hinged at x = -1.03, swings inward!) */}
-      <group ref={leftDoorPivotRef} position={[-1.03, 0.04, 4.22]}>
+      <group
+        ref={leftDoorPivotRef}
+        position={[-1.03, 0.04, 4.22]}
+        onPointerOver={(e) => {
+          if (entranceStage !== 'welcome') return;
+          e.stopPropagation();
+          setDoorHovered(true);
+        }}
+        onPointerOut={() => setDoorHovered(false)}
+        onClick={(e) => {
+          if (entranceStage !== 'welcome') return;
+          e.stopPropagation();
+          onDoorClick();
+        }}
+      >
         <group position={[0.515, 1.34, 0]}>
           {/* Solid lower & frame door body */}
           <mesh castShadow receiveShadow>
@@ -424,7 +448,21 @@ export function CottageEntranceDoor({
       </group>
 
       {/* RIGHT DOOR (hinged at x = +1.03, swings inward!) */}
-      <group ref={rightDoorPivotRef} position={[1.03, 0.04, 4.22]}>
+      <group
+        ref={rightDoorPivotRef}
+        position={[1.03, 0.04, 4.22]}
+        onPointerOver={(e) => {
+          if (entranceStage !== 'welcome') return;
+          e.stopPropagation();
+          setDoorHovered(true);
+        }}
+        onPointerOut={() => setDoorHovered(false)}
+        onClick={(e) => {
+          if (entranceStage !== 'welcome') return;
+          e.stopPropagation();
+          onDoorClick();
+        }}
+      >
         <group position={[-0.515, 1.34, 0]}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[1.03, 2.68, 0.1]} />

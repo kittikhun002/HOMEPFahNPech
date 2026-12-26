@@ -228,6 +228,7 @@ export function GalleryManagerModal({
               onClick={() => {
                 setTab('photos');
                 setEditingSlot(null);
+                setUploadError('');
               }}
               className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm ${
                 tab === 'photos'
@@ -243,6 +244,7 @@ export function GalleryManagerModal({
               onClick={() => {
                 setTab('couple');
                 setEditingSlot(null);
+                setUploadError('');
               }}
               className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition sm:text-sm ${
                 tab === 'couple'
@@ -374,9 +376,12 @@ export function GalleryManagerModal({
                 <button
                   type="button"
                   onClick={() => {
+                    if (!window.confirm('ต้องการคืนค่ารูปและข้อความกลับเป็นค่าเริ่มต้นทั้งหมดใช่ไหม?')) {
+                      return;
+                    }
                     onResetDefaults();
                     setSelectedRoom(0);
-                    setSavedToast('คืนค่ารูปทั้งหมดของเพชรกับฟ้าแล้ว 🩷');
+                    setSavedToast('คืนค่ารูปและข้อความเริ่มต้นแล้ว 🩷');
                     window.setTimeout(() => setSavedToast(''), 2500);
                   }}
                   className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 font-medium text-[#a36f74] shadow-xs transition hover:bg-[#fde8ed]"
@@ -714,6 +719,11 @@ export function GalleryManagerModal({
                     )}
                   </div>
                 </div>
+                {uploadError && (
+                  <p className="mt-2.5 rounded-xl bg-[#ffebef] px-3 py-2 text-xs font-medium text-[#d44c6a]">
+                    {uploadError}
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-end">
